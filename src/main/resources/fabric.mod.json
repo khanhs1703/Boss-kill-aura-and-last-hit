@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "bosshunt",
   "version": "${version}",
-  "name": "Addon Template",
+  "name": "bosshunt",
   "description": "An addon template for Meteor Client addons.",
   "authors": [
     "Khanhs1703"
@@ -18,7 +18,7 @@
     ]
   },
   "mixins": [
-    "addon-template.mixins.json"
+    "bosshunt.mixins.json"
   ],
   "custom": {
     "meteor-client:color": "225,25,25",
