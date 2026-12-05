@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "addon-template",
+  "id": "bosshunt",
   "version": "${version}",
   "name": "Addon Template",
   "description": "An addon template for Meteor Client addons.",
   "authors": [
-    "seasnail"
+    "Khanhs1703"
   ],
   "contact": {
     "sources": "https://github.com/MeteorDevelopment/meteor-addon-template"
