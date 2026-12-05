@@ -2,9 +2,9 @@
   "required": true,
   "package": "com.example.addon.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": [
-    "ExampleMixin"
-  ],
+ "client": [
+    "BossBarHudAccessor"
+]
   "injectors": {
     "defaultRequire": 1
   }
