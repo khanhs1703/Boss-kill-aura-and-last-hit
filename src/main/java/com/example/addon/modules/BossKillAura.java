@@ -8,7 +8,6 @@ import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.LerpingBossEvent;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,6 +17,7 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -113,11 +113,31 @@ public class BossKillAura extends Module {
 
     private void hit(Boss b, double cd) {
         mc.gameMode.attack(mc.player, b.hitEntity);
-        mc.getConnection().send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+        swingSafe();
         lastTarget = b.hitEntity;
         hpBeforeHit = b.hp;
         factorAtHit = 0.2 + 0.8 * cd * cd;
         hitTick = tickCount;
+    }
+
+    // ---- vung tay bằng reflection (API swing đổi ở 26.x); không có thì bỏ qua
+    private Method swingMethod;
+    private boolean swingSearched;
+
+    private void swingSafe() {
+        try {
+            if (!swingSearched) {
+                swingSearched = true;
+                for (Method m : mc.player.getClass().getMethods()) {
+                    if (m.getName().equals("swing") && m.getParameterCount() == 1
+                        && m.getParameterTypes()[0] == InteractionHand.class) {
+                        swingMethod = m;
+                        break;
+                    }
+                }
+            }
+            if (swingMethod != null) swingMethod.invoke(mc.player, InteractionHand.MAIN_HAND);
+        } catch (Exception ignored) {}
     }
 
     private double estimatedDamage() {
