@@ -1,13 +1,14 @@
 package com.example.addon.modules;
 
-import com.example.addon.mixin.BossBarHudAccessor;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.orbit.EventHandler;
+import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.LerpingBossEvent;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
 
+import java.lang.reflect.Field;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -111,7 +113,7 @@ public class BossKillAura extends Module {
 
     private void hit(Boss b, double cd) {
         mc.gameMode.attack(mc.player, b.hitEntity);
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        mc.getConnection().send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
         lastTarget = b.hitEntity;
         hpBeforeHit = b.hp;
         factorAtHit = 0.2 + 0.8 * cd * cd;
@@ -148,9 +150,41 @@ public class BossKillAura extends Module {
         return mc.player.distanceTo(b.hitEntity) <= range.get();
     }
 
+    // ---- lấy boss bar bằng reflection theo kiểu dữ liệu (không phụ thuộc tên field)
+    private BossHealthOverlay overlay;
+    private Field eventsField;
+
+    @SuppressWarnings("unchecked")
+    private Map<UUID, LerpingBossEvent> getBossBars() {
+        try {
+            if (overlay == null) {
+                for (Field f : mc.gui.getClass().getDeclaredFields()) {
+                    if (f.getType() == BossHealthOverlay.class) {
+                        f.setAccessible(true);
+                        overlay = (BossHealthOverlay) f.get(mc.gui);
+                        break;
+                    }
+                }
+            }
+            if (overlay == null) return Map.of();
+            if (eventsField == null) {
+                for (Field f : BossHealthOverlay.class.getDeclaredFields()) {
+                    if (Map.class.isAssignableFrom(f.getType())) {
+                        f.setAccessible(true);
+                        eventsField = f;
+                        break;
+                    }
+                }
+            }
+            if (eventsField == null) return Map.of();
+            return (Map<UUID, LerpingBossEvent>) eventsField.get(overlay);
+        } catch (Exception ex) {
+            return Map.of();
+        }
+    }
+
     private List<Boss> scanBosses() {
-        Map<UUID, LerpingBossEvent> bars =
-            ((BossBarHudAccessor) mc.gui.getBossOverlay()).bosshunter$getBossBars();
+        Map<UUID, LerpingBossEvent> bars = getBossBars();
         if (bars.isEmpty()) return List.of();
 
         List<Boss> result = new ArrayList<>();
