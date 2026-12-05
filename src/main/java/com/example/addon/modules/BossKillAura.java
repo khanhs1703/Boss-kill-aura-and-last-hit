@@ -1,6 +1,6 @@
 package com.example.addon.modules;
 
-import com.example.addon.mixin.BossBarHudAccessor
+import com.example.addon.mixin.BossBarHudAccessor;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Categories;
